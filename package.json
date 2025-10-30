@@ -1,0 +1,40 @@
+{
+  "name": "monorepo",
+  "version": "1.0.0",
+  "description": "",
+  "private": true,
+  "main": "index.js",
+  "workspaces": [
+    "packages/backend",
+    "packages/frontend",
+    "packages/shared-types"
+  ],
+  "scripts": {
+    "build": "npm run build -w @myorg/shared-types && npm run build -w @myorg/backend && npm run build -w @myorg/frontend",
+    "dev": "npm run dev -w @myorg/backend",
+    "dev:frontend": "npm run dev -w @myorg/frontend",
+    "dev:backend": "npm run dev -w @myorg/backend",
+    "dev:all": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "lint": "eslint . --ext .ts,.tsx,.js,.jsx",
+    "lint:fix": "eslint . --ext .ts,.tsx,.js,.jsx --fix",
+    "lint:frontend": "eslint packages/frontend --ext .ts,.tsx",
+    "lint:backend": "eslint packages/backend --ext .ts,.js",
+    "lint:shared": "eslint packages/shared-types --ext .ts"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@types/express": "^5.0.3",
+    "@typescript-eslint/eslint-plugin": "^8.46.2",
+    "@typescript-eslint/parser": "^8.46.2",
+    "concurrently": "^8.2.0",
+    "eslint": "^9.38.0",
+    "eslint-plugin-import": "^2.32.0",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.0.0",
+    "typescript": "^5.9.3"
+  },
+  "dependencies": {
+  }
+}

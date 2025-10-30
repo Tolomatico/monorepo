@@ -1,0 +1,96 @@
+version: "3.8"
+
+services:
+  db:
+    image: postgres:17
+    container_name: monorepo-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
+      POSTGRES_DB: ${POSTGRES_DB:-monorepo_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./packages/backend/postgres_data:/var/lib/postgresql/data
+    networks:
+      - monorepo-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  shared-types:
+    build:
+      context: .
+      dockerfile: packages/shared-types/Dockerfile
+    container_name: monorepo-shared-types
+    networks:
+      - monorepo-network
+
+  backend:
+    build:
+      context: .
+      dockerfile: packages/backend/Dockerfile
+    container_name: monorepo-backend
+    environment:
+      - NODE_ENV=development
+      - PORT=8080
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-password}@db:5432/${POSTGRES_DB:-monorepo_db}
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+      shared-types:
+        condition: service_started
+    networks:
+      - monorepo-network
+    volumes:
+      - ./packages/backend:/app/packages/backend
+      - ./packages/shared-types:/app/packages/shared-types
+    command: ["sh", "-c", "npx prisma migrate deploy && npm run dev"]
+
+  frontend:
+    build:
+      context: .
+      dockerfile: packages/frontend/Dockerfile
+    container_name: monorepo-frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - shared-types
+    networks:
+      - monorepo-network
+
+  frontend-dev:
+    image: node:18-alpine
+    container_name: monorepo-frontend-dev
+    working_dir: /app
+    environment:
+      - NODE_ENV=development
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./packages/frontend:/app/packages/frontend
+      - ./packages/shared-types:/app/packages/shared-types
+      - ./package.json:/app/package.json
+      - ./node_modules:/app/node_modules
+    command:
+      [
+        "sh",
+        "-c",
+        "cd packages/frontend && npm install && npm run dev -- --host 0.0.0.0",
+      ]
+    networks:
+      - monorepo-network
+    profiles:
+      - dev
+
+volumes:
+  postgres_data:
+
+networks:
+  monorepo-network:
+    driver: bridge
